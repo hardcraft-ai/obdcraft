@@ -154,7 +154,7 @@ out.append(f'<text x="673" y="325" font-size="13" fill="{C["gnd"]}" font-weight=
 text(652, 428, "see note 2", 11, colour="#777")
 
 # ---- Diagnostic connector ----
-box(900, 110, 240, 650, "Diagnostic connector", "16 pins (SAE J1962)")
+box(900, 110, 240, 660, "Diagnostic connector", "16 pins (SAE J1962)")
 pin(900, 190, 16, "+12 V battery, always live", "left", C["pwr"])
 pin(900, 350, 6, "CAN high", "left", C["canh"])
 pin(900, 380, 14, "CAN low", "left", C["canl"])
@@ -168,17 +168,22 @@ dot(872, 440, C["gnd"])
 ground(872, 470)
 pin(900, 520, 7, "K-line", "left", C["k"])
 text(866, 150, "+12V", 13, colour=C["pwr"], weight="bold")
-# pin map: the numbers as they are printed, two rows
 text(1020, 250, "Other pins stay unconnected.", 12, "middle", "#777")
 text(1020, 268, "Some makes use more of them", 12, "middle", "#777")
 text(1020, 286, "(a second bus on pins 3 and 11).", 12, "middle", "#777")
+# pad map: the plug from its solder side, which is also the view into the car's socket; pins 1 to 8 are the wide row
+text(1020, 622, "The plug from its solder side", 13, "middle", weight="bold")
+out.append(f'<polygon points="906,634 1134,634 1122,702 918,702" fill="#f4f4f4" stroke="{C["box"]}" stroke-width="2"/>')
 for row, first in enumerate((1, 9)):
     for i in range(8):
         n = first + i
         used = {16: C["pwr"], 6: C["canh"], 14: C["canl"], 5: C["gnd"], 4: C["gnd"], 7: C["k"]}.get(n)
-        x, y = 924 + i * 25, 660 + row * 26
+        x, y = 924 + i * 25, 642 + row * 28
         out.append(f'<rect x="{x}" y="{y}" width="21" height="21" rx="3" fill="{used or "#fff"}" stroke="#888"/>')
         text(x + 10.5, y + 15, str(n), 11, "middle", "#fff" if used else "#777")
+text(1020, 722, "Same view as into the car's socket.", 12, "middle", "#777")
+text(1020, 738, "From the plug's mating face it is", 12, "middle", "#777")
+text(1020, 754, "mirrored: go by the printed numbers.", 12, "middle", "#777")
 
 # ---- K-line: one transistor to pull the line low, a divider to read it ----
 line([(255, 520), (380, 520)], C["k"])
