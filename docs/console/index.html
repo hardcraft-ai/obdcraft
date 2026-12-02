@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardcraft console</title>
+<!-- SPDX-License-Identifier: Apache-2.0. A line console for Hardcraft adapters over Web Bluetooth: one file, no dependencies. -->
+<style>
+  :root { --bg: #fafafa; --fg: #1a1a1a; --muted: #666; --line: #d8d8d8; --accent: #1565c0; --err: #b3261e; --panel: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #151515; --fg: #eee; --muted: #9a9a9a; --line: #333; --accent: #7ab8ff; --err: #ff8a80; --panel: #1e1e1e; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; display: flex; flex-direction: column; height: 100dvh; }
+  header { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header b { font-size: 17px; }
+  #status { color: var(--muted); font-size: 14px; flex: 1; min-width: 120px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .45; }
+  #log { flex: 1; margin: 0; padding: 12px 16px; overflow: auto; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  #log .s { color: var(--accent); } #log .e { color: var(--err); } #log .i { color: var(--muted); }
+  form { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
+  input { flex: 1; min-width: 0; font: 15px ui-monospace, Menlo, Consolas, monospace; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+  .quick { display: flex; gap: 8px; padding: 0 16px 10px; flex-wrap: wrap; }
+  .quick button { padding: 5px 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <b>Hardcraft console</b>
+  <span id="status">not connected</span>
+  <button class="primary" id="connect">Connect over Bluetooth</button>
+</header>
+<pre id="log"><span class="i">Lines go to the adapter as typed. Lines starting with ++ are for the adapter itself.
+</span></pre>
+<div class="quick">
+  <button class="q" data-line="++id" disabled>++id</button>
+  <button class="q" data-line="++ver" disabled>++ver</button>
+  <button class="q" data-line="++lines" disabled>++lines</button>
+  <button class="q" data-line="++fw" disabled>++fw</button>
+  <button id="bench" disabled>100 round trips</button>
+</div>
+<form id="send">
+  <input id="line" placeholder="++help" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+  <button class="primary" disabled id="go">Send</button>
+</form>
+<script>
+const SERVICE = 'b72b0001-ce61-48a9-8a39-81a476335192';
+const COMMAND = 'b72b0002-ce61-48a9-8a39-81a476335192';
+const RESPONSE = 'b72b0003-ce61-48a9-8a39-81a476335192';
+const $ = (id) => document.getElementById(id);
+const text = new TextDecoder(), bytes = new TextEncoder();
+let command = null, waiting = null, pending = '';
+
+function log(s, cls) {
+  const span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = s.endsWith('\n') ? s : s + '\n';
+  $('log').append(span);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+function setConnected(on, what) {
+  $('status').textContent = what;
+  for (const el of [...document.querySelectorAll('.q'), $('bench'), $('line'), $('go')]) el.disabled = !on;
+  $('connect').textContent = on ? 'Disconnect' : 'Connect over Bluetooth';
+}
+
+// One line out, one reply line back (or silence: a line for the instrument has no reply of its own)
+function ask(line, wait = 2000) {
+  return new Promise(async (ok, fail) => {
+    pending = '';
+    const timer = setTimeout(() => { waiting = null; ok(null); }, wait);
+    waiting = (reply) => { clearTimeout(timer); waiting = null; ok(reply); };
+    try { await command.writeValueWithResponse(bytes.encode(line)); } catch (e) { clearTimeout(timer); waiting = null; fail(e); }
+  });
+}
+
+let device = null;
+$('connect').onclick = async () => {
+  if (device && device.gatt.connected) { device.gatt.disconnect(); return; }
+  if (!navigator.bluetooth) { log('This browser has no Web Bluetooth. Chrome or Edge on a computer or on Android has it; on an iPhone a browser app that adds it is needed.', 'e'); return; }
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+    $('status').textContent = 'connecting…';
+    device.addEventListener('gattserverdisconnected', () => { setConnected(false, 'not connected'); log('disconnected', 'i'); });
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE);
+    command = await service.getCharacteristic(COMMAND);
+    const response = await service.getCharacteristic(RESPONSE);
+    response.addEventListener('characteristicvaluechanged', (ev) => {
+      pending += text.decode(ev.target.value);
+      let at;
+      while ((at = pending.indexOf('\n')) >= 0) {
+        const reply = pending.slice(0, at);
+        pending = pending.slice(at + 1);
+        if (waiting) waiting(reply); else log(reply);
+      }
+    });
+    await response.startNotifications();
+    setConnected(true, device.name || 'connected');
+    log('connected: ' + (device.name || 'adapter'), 'i');
+    const id = await ask('++id');
+    if (id) log(id);
+  } catch (e) { setConnected(false, 'not connected'); log(String(e), 'e'); }
+};
+
+async function send(line) {
+  log('> ' + line, 's');
+  const t0 = performance.now();
+  try {
+    const reply = await ask(line);
+    if (reply !== null) log(reply + '   (' + (performance.now() - t0).toFixed(0) + ' ms)');
+  } catch (e) { log(String(e), 'e'); }
+}
+document.querySelectorAll('.q').forEach((b) => (b.onclick = () => send(b.dataset.line)));
+$('send').onsubmit = (ev) => { ev.preventDefault(); const line = $('line').value.trim(); if (line) { $('line').value = ''; send(line); } };
+$('bench').onclick = async () => {
+  const times = [];
+  let lost = 0;
+  for (let i = 0; i < 100; i++) { const t0 = performance.now(); (await ask('++ver')) === null ? lost++ : times.push(performance.now() - t0); }
+  times.sort((a, b) => a - b);
+  log(`100 round trips: ${lost} lost, median ${times[times.length >> 1].toFixed(0)} ms, slowest ${times[times.length - 1].toFixed(0)} ms`, 'i');
+};
+</script>
+</body>
+</html>
