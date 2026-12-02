@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 782" width="1180" height="782" font-family="Helvetica, Arial, sans-serif"><rect width="1180" height="782" fill="#fff"/><text x="40" y="30" font-size="22" text-anchor="start" fill="#111" font-weight="bold">ObdCraft prototype wiring</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1010" width="1180" height="1010" font-family="Helvetica, Arial, sans-serif"><rect width="1180" height="1010" fill="#fff"/><text x="40" y="30" font-size="22" text-anchor="start" fill="#111" font-weight="bold">ObdCraft prototype wiring: CAN and K-line</text>
 <text x="40" y="52" font-size="13" text-anchor="start" fill="#555" font-weight="normal">Not to scale. Pin numbers are those printed on the parts.</text>
 <text x="40" y="70" font-size="13" text-anchor="start" fill="#555" font-weight="normal">Drawn for a 5 V transceiver; see the notes for a 3.3 V one.</text>
-<rect x="40" y="110" width="210" height="450" rx="6" fill="#fafafa" stroke="#222" stroke-width="2"/>
+<rect x="40" y="110" width="210" height="650" rx="6" fill="#fafafa" stroke="#222" stroke-width="2"/>
 <text x="145.0" y="134" font-size="17" text-anchor="middle" fill="#111" font-weight="bold">Raspberry Pi Pico</text>
 <text x="145.0" y="153" font-size="12" text-anchor="middle" fill="#555" font-weight="normal">W or 2 W; pins 1-40</text>
 <circle cx="250" cy="190" r="5" fill="#fff" stroke="#222" stroke-width="2"/>
@@ -19,9 +19,14 @@
 <circle cx="250" cy="410" r="5" fill="#fff" stroke="#222" stroke-width="2"/>
 <text x="262" y="403" font-size="12" text-anchor="start" fill="#555" font-weight="normal">5</text>
 <text x="238" y="415" font-size="14" text-anchor="end" fill="#00838f" font-weight="normal">GP3  CAN RX</text>
-<text x="60" y="470" font-size="12" text-anchor="start" fill="#777" font-weight="normal">Reserved for later:</text>
-<text x="60" y="488" font-size="12" text-anchor="start" fill="#777" font-weight="normal">GP4, GP5 (pins 6, 7): second CAN</text>
-<text x="60" y="506" font-size="12" text-anchor="start" fill="#777" font-weight="normal">GP8, GP9 (pins 11, 12): K-line</text>
+<circle cx="250" cy="520" r="5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="262" y="513" font-size="12" text-anchor="start" fill="#555" font-weight="normal">11</text>
+<text x="238" y="525" font-size="14" text-anchor="end" fill="#8d5a2b" font-weight="normal">GP8  K-line TX</text>
+<circle cx="250" cy="640" r="5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="262" y="633" font-size="12" text-anchor="start" fill="#555" font-weight="normal">12</text>
+<text x="238" y="645" font-size="14" text-anchor="end" fill="#8d5a2b" font-weight="normal">GP9  K-line RX</text>
+<text x="60" y="712" font-size="12" text-anchor="start" fill="#777" font-weight="normal">Reserved for later:</text>
+<text x="60" y="730" font-size="12" text-anchor="start" fill="#777" font-weight="normal">GP4, GP5 (pins 6, 7): second CAN</text>
 <polyline points="290,240 290,258" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
 <polyline points="276,258 304,258" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
 <polyline points="281,264 299,264" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
@@ -125,7 +130,7 @@
 <polyline points="645,320 668,320" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
 <text x="673" y="325" font-size="13" fill="#555" font-weight="bold">GND</text>
 <text x="652" y="428" font-size="11" text-anchor="start" fill="#777" font-weight="normal">see note 2</text>
-<rect x="900" y="110" width="240" height="450" rx="6" fill="#fafafa" stroke="#222" stroke-width="2"/>
+<rect x="900" y="110" width="240" height="650" rx="6" fill="#fafafa" stroke="#222" stroke-width="2"/>
 <text x="1020.0" y="134" font-size="17" text-anchor="middle" fill="#111" font-weight="bold">Diagnostic connector</text>
 <text x="1020.0" y="153" font-size="12" text-anchor="middle" fill="#555" font-weight="normal">16 pins (SAE J1962)</text>
 <circle cx="900" cy="190" r="5" fill="#fff" stroke="#222" stroke-width="2"/>
@@ -145,52 +150,107 @@
 <text x="912" y="475" font-size="14" text-anchor="start" fill="#555" font-weight="normal">chassis ground</text>
 <polyline points="645,350 895,350" fill="none" stroke="#1a9a5a" stroke-width="3" stroke-linejoin="round"/>
 <polyline points="645,380 895,380" fill="none" stroke="#2f6fdf" stroke-width="3" stroke-linejoin="round"/>
-<polyline points="895,440 850,440" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
-<polyline points="895,470 850,470 850,440" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
-<circle cx="850" cy="440" r="4.5" fill="#555"/>
-<polyline points="850,470 850,488" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
-<polyline points="836,488 864,488" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
-<polyline points="841,494 859,494" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
-<polyline points="846,500 854,500" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="895,440 872,440" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="895,470 872,470 872,440" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="872" cy="440" r="4.5" fill="#555"/>
+<polyline points="872,470 872,488" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="858,488 886,488" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="863,494 881,494" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="868,500 876,500" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="900" cy="520" r="5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="888" y="513" font-size="12" text-anchor="end" fill="#555" font-weight="normal">7</text>
+<text x="912" y="525" font-size="14" text-anchor="start" fill="#8d5a2b" font-weight="normal">K-line</text>
+<text x="866" y="150" font-size="13" text-anchor="start" fill="#c62828" font-weight="bold">+12V</text>
 <text x="1020" y="250" font-size="12" text-anchor="middle" fill="#777" font-weight="normal">Other pins stay unconnected.</text>
 <text x="1020" y="268" font-size="12" text-anchor="middle" fill="#777" font-weight="normal">Some makes use more of them</text>
-<text x="1020" y="286" font-size="12" text-anchor="middle" fill="#777" font-weight="normal">(a second bus, K-line on older cars).</text>
-<rect x="924" y="500" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="934.5" y="515" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">1</text>
-<rect x="949" y="500" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="959.5" y="515" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">2</text>
-<rect x="974" y="500" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="984.5" y="515" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">3</text>
-<rect x="999" y="500" width="21" height="21" rx="3" fill="#555" stroke="#888"/>
-<text x="1009.5" y="515" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">4</text>
-<rect x="1024" y="500" width="21" height="21" rx="3" fill="#555" stroke="#888"/>
-<text x="1034.5" y="515" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">5</text>
-<rect x="1049" y="500" width="21" height="21" rx="3" fill="#1a9a5a" stroke="#888"/>
-<text x="1059.5" y="515" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">6</text>
-<rect x="1074" y="500" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="1084.5" y="515" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">7</text>
-<rect x="1099" y="500" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="1109.5" y="515" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">8</text>
-<rect x="924" y="526" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="934.5" y="541" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">9</text>
-<rect x="949" y="526" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="959.5" y="541" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">10</text>
-<rect x="974" y="526" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="984.5" y="541" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">11</text>
-<rect x="999" y="526" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="1009.5" y="541" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">12</text>
-<rect x="1024" y="526" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="1034.5" y="541" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">13</text>
-<rect x="1049" y="526" width="21" height="21" rx="3" fill="#2f6fdf" stroke="#888"/>
-<text x="1059.5" y="541" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">14</text>
-<rect x="1074" y="526" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
-<text x="1084.5" y="541" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">15</text>
-<rect x="1099" y="526" width="21" height="21" rx="3" fill="#c62828" stroke="#888"/>
-<text x="1109.5" y="541" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">16</text>
-<rect x="40" y="590" width="1100" height="158" rx="6" fill="#fffbea" stroke="#d6c36a"/>
-<text x="56" y="616" font-size="13" text-anchor="start" fill="#111" font-weight="normal">1.  5 V transceiver (as drawn): VCC from +5V. R1 and R2 bring RXD down to 3.3 V for the Pico; a Pico 2 tolerates 5 V and does not need them.</text>
-<text x="56" y="638" font-size="13" text-anchor="start" fill="#111" font-weight="normal">2.  5 V transceiver with a logic supply pin (pin 5 = VIO, e.g. MCP2562): VCC from +5V, pin 5 to Pico pin 36 (3V3 OUT), RXD straight to GP3, no R1 and R2.</text>
-<text x="56" y="660" font-size="13" text-anchor="start" fill="#111" font-weight="normal">3.  3.3 V transceiver: VCC from Pico pin 36 (3V3 OUT), RXD straight to GP3, no R1 and R2.</text>
-<text x="56" y="682" font-size="13" text-anchor="start" fill="#111" font-weight="normal">4.  Pin 8 is called RS, S or STB depending on the part: to ground for normal operation. Pin 5 without a VIO function stays open.</text>
-<text x="56" y="704" font-size="13" text-anchor="start" fill="#111" font-weight="normal">5.  No 120 Ω terminating resistor: the car's bus is terminated already, and the reader is a short stub on it.</text>
-<text x="56" y="726" font-size="13" text-anchor="start" fill="#111" font-weight="normal">6.  D1 guards against reversed polarity. D2 lets USB stay connected while the car powers the board.</text></svg>
+<text x="1020" y="286" font-size="12" text-anchor="middle" fill="#777" font-weight="normal">(a second bus on pins 3 and 11).</text>
+<rect x="924" y="660" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="934.5" y="675" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">1</text>
+<rect x="949" y="660" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="959.5" y="675" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">2</text>
+<rect x="974" y="660" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="984.5" y="675" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">3</text>
+<rect x="999" y="660" width="21" height="21" rx="3" fill="#555" stroke="#888"/>
+<text x="1009.5" y="675" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">4</text>
+<rect x="1024" y="660" width="21" height="21" rx="3" fill="#555" stroke="#888"/>
+<text x="1034.5" y="675" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">5</text>
+<rect x="1049" y="660" width="21" height="21" rx="3" fill="#1a9a5a" stroke="#888"/>
+<text x="1059.5" y="675" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">6</text>
+<rect x="1074" y="660" width="21" height="21" rx="3" fill="#8d5a2b" stroke="#888"/>
+<text x="1084.5" y="675" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">7</text>
+<rect x="1099" y="660" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="1109.5" y="675" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">8</text>
+<rect x="924" y="686" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="934.5" y="701" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">9</text>
+<rect x="949" y="686" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="959.5" y="701" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">10</text>
+<rect x="974" y="686" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="984.5" y="701" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">11</text>
+<rect x="999" y="686" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="1009.5" y="701" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">12</text>
+<rect x="1024" y="686" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="1034.5" y="701" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">13</text>
+<rect x="1049" y="686" width="21" height="21" rx="3" fill="#2f6fdf" stroke="#888"/>
+<text x="1059.5" y="701" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">14</text>
+<rect x="1074" y="686" width="21" height="21" rx="3" fill="#fff" stroke="#888"/>
+<text x="1084.5" y="701" font-size="11" text-anchor="middle" fill="#777" font-weight="normal">15</text>
+<rect x="1099" y="686" width="21" height="21" rx="3" fill="#c62828" stroke="#888"/>
+<text x="1109.5" y="701" font-size="11" text-anchor="middle" fill="#fff" font-weight="normal">16</text>
+<polyline points="255,520 380,520" fill="none" stroke="#8d5a2b" stroke-width="3" stroke-linejoin="round"/>
+<rect x="380" y="512" width="44" height="16" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="402" y="546" font-size="13" text-anchor="middle" fill="#111" font-weight="normal">R3 2.2 kΩ</text>
+<polyline points="424,520 525,520" fill="none" stroke="#8d5a2b" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="470" cy="520" r="4.5" fill="#8d5a2b"/>
+<polyline points="470,520 470,542" fill="none" stroke="#8d5a2b" stroke-width="3" stroke-linejoin="round"/>
+<rect x="462" y="542" width="16" height="44" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="486" y="562" font-size="13" text-anchor="start" fill="#111" font-weight="normal">R4</text>
+<text x="486" y="578" font-size="12" text-anchor="start" fill="#555" font-weight="normal">10 kΩ</text>
+<polyline points="470,586 470,604" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="456,604 484,604" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="461,610 479,610" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="466,616 474,616" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="530" y="480" width="80" height="80" rx="6" fill="#fafafa" stroke="#222" stroke-width="2"/>
+<text x="570" y="500" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Q1  NPN</text>
+<circle cx="530" cy="520" r="5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="540" y="525" font-size="13" text-anchor="start" fill="#111" font-weight="normal">B</text>
+<circle cx="610" cy="520" r="5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="600" y="525" font-size="13" text-anchor="end" fill="#111" font-weight="normal">C</text>
+<circle cx="570" cy="560" r="5" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="570" y="551" font-size="13" text-anchor="middle" fill="#111" font-weight="normal">E</text>
+<polyline points="570,565 570,583" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="556,583 584,583" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="561,589 579,589" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="566,595 574,595" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="615,520 895,520" fill="none" stroke="#8d5a2b" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="760" cy="520" r="4.5" fill="#8d5a2b"/>
+<polyline points="760,520 760,504" fill="none" stroke="#8d5a2b" stroke-width="3" stroke-linejoin="round"/>
+<rect x="752" y="460" width="16" height="44" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="776" y="480" font-size="13" text-anchor="start" fill="#111" font-weight="normal">R5</text>
+<text x="776" y="496" font-size="12" text-anchor="start" fill="#555" font-weight="normal">510 Ω, 0.5 W</text>
+<polyline points="760,460 760,444" fill="none" stroke="#c62828" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="748,444 772,444" fill="none" stroke="#c62828" stroke-width="3" stroke-linejoin="round"/>
+<text x="760" y="438" font-size="13" text-anchor="middle" fill="#c62828" font-weight="bold">+12V</text>
+<circle cx="820" cy="520" r="4.5" fill="#8d5a2b"/>
+<polyline points="820,520 820,640 644,640" fill="none" stroke="#8d5a2b" stroke-width="3" stroke-linejoin="round"/>
+<rect x="600" y="632" width="44" height="16" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="622" y="666" font-size="13" text-anchor="middle" fill="#111" font-weight="normal">R6 39 kΩ</text>
+<polyline points="600,640 255,640" fill="none" stroke="#8d5a2b" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="360" cy="640" r="4.5" fill="#8d5a2b"/>
+<polyline points="360,640 360,662" fill="none" stroke="#8d5a2b" stroke-width="3" stroke-linejoin="round"/>
+<rect x="352" y="662" width="16" height="44" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="376" y="682" font-size="13" text-anchor="start" fill="#111" font-weight="normal">R7</text>
+<text x="376" y="698" font-size="12" text-anchor="start" fill="#555" font-weight="normal">10 kΩ</text>
+<polyline points="360,706 360,724" fill="none" stroke="#555" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="346,724 374,724" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="351,730 369,730" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="356,736 364,736" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="40" y="782" width="1100" height="224" rx="6" fill="#fffbea" stroke="#d6c36a"/>
+<text x="56" y="808" font-size="13" text-anchor="start" fill="#111" font-weight="normal">1.  5 V transceiver (as drawn): VCC from +5V. R1 and R2 bring RXD down to 3.3 V for the Pico; a Pico 2 tolerates 5 V and does not need them.</text>
+<text x="56" y="830" font-size="13" text-anchor="start" fill="#111" font-weight="normal">2.  5 V transceiver with a logic supply pin (pin 5 = VIO, e.g. MCP2562): VCC from +5V, pin 5 to Pico pin 36 (3V3 OUT), RXD straight to GP3, no R1 and R2.</text>
+<text x="56" y="852" font-size="13" text-anchor="start" fill="#111" font-weight="normal">3.  3.3 V transceiver: VCC from Pico pin 36 (3V3 OUT), RXD straight to GP3, no R1 and R2.</text>
+<text x="56" y="874" font-size="13" text-anchor="start" fill="#111" font-weight="normal">4.  Pin 8 is called RS, S or STB depending on the part: to ground for normal operation. Pin 5 without a VIO function stays open.</text>
+<text x="56" y="896" font-size="13" text-anchor="start" fill="#111" font-weight="normal">5.  No 120 Ω terminating resistor: the car's bus is terminated already, and the reader is a short stub on it.</text>
+<text x="56" y="918" font-size="13" text-anchor="start" fill="#111" font-weight="normal">6.  D1 guards against reversed polarity. D2 lets USB stay connected while the car powers the board.</text>
+<text x="56" y="940" font-size="13" text-anchor="start" fill="#111" font-weight="normal">7.  K-line, for cars before CAN: Q1 (BC547, 2N3904 or similar) pulls the line low when GP8 is high, so the firmware sends inverted. R4 keeps Q1 off while the Pico starts.</text>
+<text x="56" y="962" font-size="13" text-anchor="start" fill="#111" font-weight="normal">8.  R5 pulls the K-line up to battery voltage, which the standard leaves to the tester. R6 and R7 bring the line down to about 3 V for GP9.</text>
+<text x="56" y="984" font-size="13" text-anchor="start" fill="#111" font-weight="normal">9.  A car has either CAN or a K-line on these pins in use; both halves can be built, and the K-line half left out for CAN only.</text></svg>

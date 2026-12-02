@@ -7,9 +7,9 @@ diagnostic connector, joined by wires. Not to scale; pin numbers are the ones pr
 """
 import sys
 
-W, H = 1180, 782
+W, H = 1180, 1010
 C = {"pwr": "#c62828", "5v": "#e07b10", "gnd": "#555", "canh": "#1a9a5a", "canl": "#2f6fdf", "tx": "#8e24aa",
-     "rx": "#00838f", "box": "#222", "dim": "#999"}
+     "rx": "#00838f", "k": "#8d5a2b", "box": "#222", "dim": "#999"}
 out = []
 
 
@@ -85,20 +85,21 @@ def dot(x, y, colour):
     out.append(f'<circle cx="{x}" cy="{y}" r="4.5" fill="{colour}"/>')
 
 
-text(40, 30, "ObdCraft prototype wiring", 22, weight="bold")
+text(40, 30, "ObdCraft prototype wiring: CAN and K-line", 22, weight="bold")
 text(40, 52, "Not to scale. Pin numbers are those printed on the parts.", 13, colour="#555")
 text(40, 70, "Drawn for a 5 V transceiver; see the notes for a 3.3 V one.", 13, colour="#555")
 
 # ---- Pico ----
-box(40, 110, 210, 450, "Raspberry Pi Pico", "W or 2 W; pins 1-40")
+box(40, 110, 210, 650, "Raspberry Pi Pico", "W or 2 W; pins 1-40")
 pin(250, 190, 39, "VSYS", "right", C["5v"])
 pin(250, 240, 38, "GND", "right", C["gnd"])
 pin(250, 280, 36, "3V3 OUT", "right", C["dim"])
 pin(250, 320, 4, "GP2  CAN TX", "right", C["tx"])
 pin(250, 410, 5, "GP3  CAN RX", "right", C["rx"])
-text(60, 470, "Reserved for later:", 12, colour="#777")
-text(60, 488, "GP4, GP5 (pins 6, 7): second CAN", 12, colour="#777")
-text(60, 506, "GP8, GP9 (pins 11, 12): K-line", 12, colour="#777")
+pin(250, 520, 11, "GP8  K-line TX", "right", C["k"])
+pin(250, 640, 12, "GP9  K-line RX", "right", C["k"])
+text(60, 712, "Reserved for later:", 12, colour="#777")
+text(60, 730, "GP4, GP5 (pins 6, 7): second CAN", 12, colour="#777")
 ground(290, 240)
 line([(255, 240), (290, 240)], C["gnd"])
 
@@ -153,7 +154,7 @@ out.append(f'<text x="673" y="325" font-size="13" fill="{C["gnd"]}" font-weight=
 text(652, 428, "see note 2", 11, colour="#777")
 
 # ---- Diagnostic connector ----
-box(900, 110, 240, 450, "Diagnostic connector", "16 pins (SAE J1962)")
+box(900, 110, 240, 650, "Diagnostic connector", "16 pins (SAE J1962)")
 pin(900, 190, 16, "+12 V battery, always live", "left", C["pwr"])
 pin(900, 350, 6, "CAN high", "left", C["canh"])
 pin(900, 380, 14, "CAN low", "left", C["canl"])
@@ -161,21 +162,51 @@ pin(900, 440, 5, "signal ground", "left", C["gnd"])
 pin(900, 470, 4, "chassis ground", "left", C["gnd"])
 line([(645, 350), (895, 350)], C["canh"])
 line([(645, 380), (895, 380)], C["canl"])
-line([(895, 440), (850, 440)], C["gnd"])
-line([(895, 470), (850, 470), (850, 440)], C["gnd"])
-dot(850, 440, C["gnd"])
-ground(850, 470)
+line([(895, 440), (872, 440)], C["gnd"])
+line([(895, 470), (872, 470), (872, 440)], C["gnd"])
+dot(872, 440, C["gnd"])
+ground(872, 470)
+pin(900, 520, 7, "K-line", "left", C["k"])
+text(866, 150, "+12V", 13, colour=C["pwr"], weight="bold")
 # pin map: the numbers as they are printed, two rows
 text(1020, 250, "Other pins stay unconnected.", 12, "middle", "#777")
 text(1020, 268, "Some makes use more of them", 12, "middle", "#777")
-text(1020, 286, "(a second bus, K-line on older cars).", 12, "middle", "#777")
+text(1020, 286, "(a second bus on pins 3 and 11).", 12, "middle", "#777")
 for row, first in enumerate((1, 9)):
     for i in range(8):
         n = first + i
-        used = {16: C["pwr"], 6: C["canh"], 14: C["canl"], 5: C["gnd"], 4: C["gnd"]}.get(n)
-        x, y = 924 + i * 25, 500 + row * 26
+        used = {16: C["pwr"], 6: C["canh"], 14: C["canl"], 5: C["gnd"], 4: C["gnd"], 7: C["k"]}.get(n)
+        x, y = 924 + i * 25, 660 + row * 26
         out.append(f'<rect x="{x}" y="{y}" width="21" height="21" rx="3" fill="{used or "#fff"}" stroke="#888"/>')
         text(x + 10.5, y + 15, str(n), 11, "middle", "#fff" if used else "#777")
+
+# ---- K-line: one transistor to pull the line low, a divider to read it ----
+line([(255, 520), (380, 520)], C["k"])
+resistor(380, 520, False, "R3", "2.2 kΩ")
+line([(424, 520), (525, 520)], C["k"])
+dot(470, 520, C["k"])
+line([(470, 520), (470, 542)], C["k"])
+resistor(470, 542, True, "R4", "10 kΩ")
+ground(470, 586)
+out.append(f'<rect x="530" y="480" width="80" height="80" rx="6" fill="#fafafa" stroke="{C["box"]}" stroke-width="2"/>')
+text(570, 500, "Q1  NPN", 14, "middle", weight="bold")
+for x, y, name, anchor, dx, dy in ((530, 520, "B", "start", 10, 5), (610, 520, "C", "end", -10, 5), (570, 560, "E", "middle", 0, -9)):
+    out.append(f'<circle cx="{x}" cy="{y}" r="5" fill="#fff" stroke="{C["box"]}" stroke-width="2"/>')
+    text(x + dx, y + dy, name, 13, anchor)
+ground(570, 565)
+line([(615, 520), (895, 520)], C["k"])
+dot(760, 520, C["k"])
+line([(760, 520), (760, 504)], C["k"])
+resistor(760, 460, True, "R5", "510 Ω, 0.5 W")
+flag(760, 460, "+12V", C["pwr"])
+dot(820, 520, C["k"])
+line([(820, 520), (820, 640), (644, 640)], C["k"])
+resistor(600, 640, False, "R6", "39 kΩ")
+line([(600, 640), (255, 640)], C["k"])
+dot(360, 640, C["k"])
+line([(360, 640), (360, 662)], C["k"])
+resistor(360, 662, True, "R7", "10 kΩ")
+ground(360, 706)
 
 # ---- Notes ----
 notes = [
@@ -185,10 +216,13 @@ notes = [
     "Pin 8 is called RS, S or STB depending on the part: to ground for normal operation. Pin 5 without a VIO function stays open.",
     "No 120 Ω terminating resistor: the car's bus is terminated already, and the reader is a short stub on it.",
     "D1 guards against reversed polarity. D2 lets USB stay connected while the car powers the board.",
+    "K-line, for cars before CAN: Q1 (BC547, 2N3904 or similar) pulls the line low when GP8 is high, so the firmware sends inverted. R4 keeps Q1 off while the Pico starts.",
+    "R5 pulls the K-line up to battery voltage, which the standard leaves to the tester. R6 and R7 bring the line down to about 3 V for GP9.",
+    "A car has either CAN or a K-line on these pins in use; both halves can be built, and the K-line half left out for CAN only.",
 ]
-out.append(f'<rect x="40" y="590" width="1100" height="{26 + 22 * len(notes)}" rx="6" fill="#fffbea" stroke="#d6c36a"/>')
+out.append(f'<rect x="40" y="782" width="1100" height="{26 + 22 * len(notes)}" rx="6" fill="#fffbea" stroke="#d6c36a"/>')
 for i, n in enumerate(notes):
-    text(56, 616 + 22 * i, f"{i + 1}.  {n}", 13)
+    text(56, 808 + 22 * i, f"{i + 1}.  {n}", 13)
 
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
        f'font-family="Helvetica, Arial, sans-serif"><rect width="{W}" height="{H}" fill="#fff"/>' + "\n".join(out) + "</svg>\n")
