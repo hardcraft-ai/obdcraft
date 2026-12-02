@@ -26,14 +26,17 @@ static volatile canbus_result_t tx_result;
 static uint32_t tx_words[7];
 static int tx_word_count;
 
-static void start_tx(void) {
+static void __not_in_flash_func(start_tx)(void) {
     for (int i = 0; i < tx_word_count; i++) pio_sm_put(PIO, SM_TX, tx_words[i]);
 }
 
 // The receiving loop. One FIFO word is one bus bit; at 500 kbit/s there are two microseconds for each.
-static void core1(void) {
+// In RAM, like everything it calls for every bit. The other core stops this one for the moment it erases or
+// programs flash (Wi-Fi settings, a firmware update); frames on the bus during that moment are lost.
+static void __not_in_flash_func(core1)(void) {
     static can_rx_t rx;
     unsigned quiet = 0, tries = 0, bits_in_frame = 0;
+    multicore_lockout_victim_init();
     can_rx_init(&rx);
     for (;;) {
         // Arbitration lost or a bit error while sending: drop the rest of the frame and try again after this one

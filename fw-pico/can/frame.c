@@ -58,22 +58,22 @@ void can_rx_init(can_rx_t *rx) {
     rx->state = S_WAIT_IDLE;        // a receiver that joins a running bus must not take a data bit for a start of frame
 }
 
-bool can_rx_idle(const can_rx_t *rx) { return rx->state == S_IDLE; }
+CAN_HOT bool can_rx_idle(const can_rx_t *rx) { return rx->state == S_IDLE; }
 
-static can_rx_event_t fail(can_rx_t *rx, can_error_t e, unsigned bit) {
+CAN_HOT static can_rx_event_t fail(can_rx_t *rx, can_error_t e, unsigned bit) {
     rx->error = e;
     rx->state = S_WAIT_IDLE;
     rx->idle = bit ? 1 : 0;
     return CAN_RX_ERROR;
 }
 
-static void next(can_rx_t *rx, uint8_t state, uint8_t count) {
+CAN_HOT static void next(can_rx_t *rx, uint8_t state, uint8_t count) {
     rx->state = state;
     rx->count = count;
     rx->shift = 0;
 }
 
-can_rx_event_t can_rx_bit(can_rx_t *rx, unsigned bit) {
+CAN_HOT can_rx_event_t can_rx_bit(can_rx_t *rx, unsigned bit) {
     bit &= 1;
     switch (rx->state) {
     case S_WAIT_IDLE:
@@ -82,7 +82,10 @@ can_rx_event_t can_rx_bit(can_rx_t *rx, unsigned bit) {
         return CAN_RX_IDLE;
     case S_IDLE:
         if (bit) return CAN_RX_IDLE;
-        memset(&rx->frame, 0, sizeof rx->frame);
+        // field by field: no call into a library that may live in flash (the data bytes are overwritten as they come)
+        rx->frame.id = 0;
+        rx->frame.extended = rx->frame.remote = false;
+        rx->frame.dlc = 0;
         rx->error = CAN_OK;
         rx->crc = can_crc_bit(0, 0);
         rx->last = 0;

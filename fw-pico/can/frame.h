@@ -6,6 +6,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+// The receive path runs once per bus bit. A build for a microcontroller that executes from flash names a RAM section
+// here (CAN_HOT_SECTION), so that a slow fetch never makes it miss a bit.
+#ifdef CAN_HOT_SECTION
+#define CAN_HOT __attribute__((section(CAN_HOT_SECTION)))
+#else
+#define CAN_HOT
+#endif
+
 typedef struct {
     uint32_t id;            // 11 or 29 bits
     bool extended;          // 29-bit identifier

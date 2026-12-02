@@ -69,9 +69,3 @@ bit_ok:
 flush:
     out null, 32
 .wrap
-
-; ---- Debug: the pin sampled four times per state machine cycle of the others, 32 samples per word ----
-.program can_trace
-.wrap_target
-    in pins, 1
-.wrap
