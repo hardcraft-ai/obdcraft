@@ -8,14 +8,17 @@
 #include "hardware/pio.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
-#include "pico/util/queue.h"
 
 #define PIO pio0
 enum { SM_RX, SM_ACK, SM_TX };
 #define IDLE_BITS 3             // recessive bits after a frame before this node starts one of its own
 #define TX_TRIES 10             // attempts when another node keeps winning the bus
 
-static queue_t rx_queue;
+// Received frames from the receiving core to the other one: one writer, one reader, no lock, and no library call
+// that lives in flash (a fetch from flash can take longer than several bits last)
+#define RING 64
+static can_frame_t ring[RING];
+static volatile uint32_t ring_head, ring_tail;
 static canbus_mode_t mode;
 static volatile canbus_stats_t stats;
 static bool core1_running, loaded;
@@ -36,6 +39,7 @@ static void __not_in_flash_func(start_tx)(void) {
 static void __not_in_flash_func(core1)(void) {
     static can_rx_t rx;
     unsigned quiet = 0, tries = 0, bits_in_frame = 0;
+    bool settled = false;       // the bits that piled up while this core was starting are not counted as lag
     multicore_lockout_victim_init();
     can_rx_init(&rx);
     for (;;) {
@@ -52,13 +56,16 @@ static void __not_in_flash_func(core1)(void) {
             }
         }
         if (pio_sm_is_rx_fifo_empty(PIO, SM_RX)) {
+            settled = true;
             if (tx_state == TX_WAITING && quiet >= IDLE_BITS && can_rx_idle(&rx)) {
                 tx_state = TX_SENDING;
                 start_tx();
             }
             continue;
         }
-        if (pio_sm_is_rx_fifo_full(PIO, SM_RX)) stats.overruns++;
+        unsigned level = pio_sm_get_rx_fifo_level(PIO, SM_RX);
+        if (settled && level > stats.peak) stats.peak = level;
+        if (settled && level >= 8) stats.overruns++;
         unsigned bit = pio_sm_get(PIO, SM_RX) & 1;
         can_rx_event_t e = can_rx_bit(&rx, bit);
         quiet = e == CAN_RX_IDLE && can_rx_idle(&rx) ? quiet + 1 : 0;
@@ -77,7 +84,17 @@ static void __not_in_flash_func(core1)(void) {
                 if (mode != CANBUS_SELFTEST) break;
             }
             stats.frames++;
-            if (!queue_try_add(&rx_queue, &rx.frame)) stats.overruns++;
+            if (ring_head - ring_tail < RING) {
+                can_frame_t *slot = &ring[ring_head % RING];
+                slot->id = rx.frame.id;
+                slot->extended = rx.frame.extended;
+                slot->remote = rx.frame.remote;
+                slot->dlc = rx.frame.dlc;
+                for (int i = 0; i < 8; i++) slot->data[i] = rx.frame.data[i];
+                ring_head = ring_head + 1;
+            } else {
+                stats.dropped++;        // the other core is not taking them
+            }
             break;
         case CAN_RX_ERROR:
             stats.errors++;
@@ -107,7 +124,6 @@ void canbus_start(unsigned rx_pin, unsigned tx_pin, unsigned tick_pin, unsigned 
         off_rx = pio_add_program(PIO, &can_rx_program);
         off_ack = pio_add_program(PIO, &can_ack_program);
         off_tx = pio_add_program(PIO, &can_tx_program);
-        queue_init(&rx_queue, sizeof(can_frame_t), 64);
         loaded = true;
     }
     mode = m;
@@ -153,14 +169,18 @@ void canbus_start(unsigned rx_pin, unsigned tx_pin, unsigned tick_pin, unsigned 
     pio_interrupt_clear(PIO, 0);
     memset((void *)&stats, 0, sizeof stats);
     tx_state = TX_NONE;
-    can_frame_t drop;
-    while (queue_try_remove(&rx_queue, &drop)) {}
+    ring_head = ring_tail = 0;
     pio_set_sm_mask_enabled(PIO, m == CANBUS_LISTEN ? 1u << SM_RX : 7u, true);
     multicore_launch_core1(core1);
     core1_running = true;
 }
 
-bool canbus_receive(can_frame_t *f) { return loaded && queue_try_remove(&rx_queue, f); }
+bool canbus_receive(can_frame_t *f) {
+    if (!loaded || ring_tail == ring_head) return false;
+    *f = ring[ring_tail % RING];
+    ring_tail = ring_tail + 1;
+    return true;
+}
 
 canbus_result_t canbus_send_start(const can_frame_t *f) {
     if (!loaded || mode == CANBUS_LISTEN) return CANBUS_LISTEN_ONLY;

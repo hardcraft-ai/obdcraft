@@ -17,7 +17,9 @@ typedef enum { CANBUS_OK, CANBUS_NO_ACK, CANBUS_LOST, CANBUS_BUS_ERROR, CANBUS_B
 
 typedef struct {
     uint32_t frames, errors, stuff, form, crc, sent, lost, no_ack, overruns;
+    uint32_t dropped;                   // frames received faster than the application took them
     uint32_t lost_state, lost_bit;      // where in the frame the transmitter last gave up: decoder state, bits since the start of frame
+    uint32_t peak;                      // most bits ever found waiting in the receive FIFO, of 8: how close the loop came to losing one
 } canbus_stats_t;
 
 // Starts (or restarts) the node. In CANBUS_SELFTEST the receiver reads the transmit pin and rx_pin is ignored.

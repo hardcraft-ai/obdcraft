@@ -156,9 +156,9 @@ static void selftest(unsigned count, unsigned bitrate) {
     }
     canbus_stats_t s;
     canbus_stats(&s);
-    replyf("selftest %s: %u frames at %u bit/s, %u failed, %lu ms; received %lu, errors %lu (stuff %lu form %lu crc %lu), lost %lu, no ack %lu, overruns %lu\n",
+    replyf("selftest %s: %u frames at %u bit/s, %u failed, %lu ms; received %lu, errors %lu (stuff %lu form %lu crc %lu), lost %lu, no ack %lu, receive queue peak %lu of 8, full %lu times\n",
            failed ? "FAILED" : "ok", count, bitrate, failed, (unsigned long)(absolute_time_diff_us(t0, get_absolute_time()) / 1000), (unsigned long)s.frames,
-           (unsigned long)s.errors, (unsigned long)s.stuff, (unsigned long)s.form, (unsigned long)s.crc, (unsigned long)s.lost, (unsigned long)s.no_ack, (unsigned long)s.overruns);
+           (unsigned long)s.errors, (unsigned long)s.stuff, (unsigned long)s.form, (unsigned long)s.crc, (unsigned long)s.lost, (unsigned long)s.no_ack, (unsigned long)s.peak, (unsigned long)s.overruns);
 }
 
 static bool command(const char *line) {
@@ -186,9 +186,9 @@ static bool command(const char *line) {
     } else if (craft_is_cmd(line, "stat", &a)) {
         canbus_stats_t s;
         canbus_stats(&s);
-        replyf("frames %lu, sent %lu, errors %lu (stuff %lu form %lu crc %lu), lost %lu, no ack %lu, overruns %lu\n", (unsigned long)s.frames,
+        replyf("frames %lu, sent %lu, errors %lu (stuff %lu form %lu crc %lu), lost %lu, no ack %lu, receive queue peak %lu of 8, full %lu times\n", (unsigned long)s.frames,
                (unsigned long)s.sent, (unsigned long)s.errors, (unsigned long)s.stuff, (unsigned long)s.form, (unsigned long)s.crc,
-               (unsigned long)s.lost, (unsigned long)s.no_ack, (unsigned long)s.overruns);
+               (unsigned long)s.lost, (unsigned long)s.no_ack, (unsigned long)s.peak, (unsigned long)s.overruns);
     } else if (craft_is_cmd(line, "selftest", &a)) {
         unsigned n = 1000, bitrate = 500000;
         if (a) sscanf(a, "%u %u", &n, &bitrate);
