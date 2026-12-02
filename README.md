@@ -22,7 +22,7 @@ Bluetooth.
 | Wiring of the prototype | Drawn. Not built or tested yet. |
 | `fw-pico/can/frame.c`: classical CAN frames to and from bus bits (11- and 29-bit identifiers, stuffing, CRC-15) | Tested on a host against an independent encoder (`fw-pico/test`). Not yet run against a hardware CAN controller. |
 | `fw-pico/can/can.pio`, `fw-pico/src/canbus.c`: CAN on the Pico's PIO (the RP2040 and RP2350 have no CAN controller): receive, acknowledge, transmit with arbitration | Runs on a Pico 2 W **in loopback** (the transmit pin read back by the receiver, no transceiver, no second node): 20000 random frames each at 250, 500 and 1000 kbit/s and 5000 at 125 kbit/s without an error. Not yet on a real bus, and arbitration against another node is untested. Not built for the RP2040 yet. |
-| Diagnostic requests (legislated services over CAN, multi-frame replies) | Not started. |
+| `fw-pico/obd/`: diagnostic requests over CAN on 11- and 29-bit identifiers, replies in several frames, the read-only list of services, and a pretend control unit to develop against | Tested on a host (`fw-pico/test/test_obd.c`). Not yet joined to the CAN node on the board, and never run against a car. |
 | Host protocol: the command language that existing reader apps speak, plus `++` commands as in BusCraft | Not started. |
 | K-line for cars before CAN | Not started. Pins reserved. |
 | Stand-alone power, sleep, on-board log | Not started. |
@@ -40,6 +40,7 @@ Bluetooth.
 ```sh
 cd fw-pico
 cc -Wall -o /tmp/test_frame test/test_frame.c can/frame.c && /tmp/test_frame | python3 test/oracle.py
+cc -Wall -Ican -Iobd -o /tmp/test_obd test/test_obd.c obd/*.c can/frame.c && /tmp/test_obd
 ```
 
 ## Licences

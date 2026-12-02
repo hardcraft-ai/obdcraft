@@ -33,7 +33,8 @@ anything: most of the firmware does not exist yet. Do not describe a missing par
 |---|---|
 | `docs/wiring.md` | The prototype: parts, wires, pin numbers, drawing |
 | `fw-pico/can/frame.c` | CAN frame to bus bits and back; no hardware inside, runs on a host |
-| `fw-pico/test/` | Host test and an independent encoder to check against |
+| `fw-pico/test/` | Host tests, and an independent encoder to check the frame code against |
+| `fw-pico/obd/` | Diagnostic requests: `isotp.c` messages longer than a frame, `obd.c` requests, replies and the read-only list, `sim.c` a pretend control unit |
 | `fw-pico/can/can.pio`, `fw-pico/src/canbus.c` | The CAN node: bit timing in three PIO state machines, frames on the second core |
 | `fw-pico/src/main.c` | Development console over USB serial: `++can`, `++send`, `++frames`, `++stat`, `++selftest`, `++trace` |
 
