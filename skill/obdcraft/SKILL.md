@@ -34,6 +34,8 @@ anything: most of the firmware does not exist yet. Do not describe a missing par
 | `docs/wiring.md` | The prototype: parts, wires, pin numbers, drawing |
 | `fw-pico/can/frame.c` | CAN frame to bus bits and back; no hardware inside, runs on a host |
 | `fw-pico/test/` | Host test and an independent encoder to check against |
+| `fw-pico/can/can.pio`, `fw-pico/src/canbus.c` | The CAN node: bit timing in three PIO state machines, frames on the second core |
+| `fw-pico/src/main.c` | Development console over USB serial: `++can`, `++send`, `++frames`, `++stat`, `++selftest`, `++trace` |
 
 ## Testing without a car
 
@@ -42,17 +44,22 @@ cd fw-pico
 cc -Wall -o /tmp/test_frame test/test_frame.c can/frame.c && /tmp/test_frame | python3 test/oracle.py
 ```
 
+On the board, with nothing connected to it: `++selftest 20000 500000` sends random frames out of the transmit pin,
+reads them back with the receiver and acknowledges them itself. `++trace ID BYTE...` repeats one frame until the
+transmitter gives up once and prints what the pin did, as run lengths in sixty-fourths of a bit. That is how the two
+timing faults of the first version were found; use it before reaching for a logic analyser.
+
 Keep this habit for everything new: logic that does not need hardware gets a host test, and where you can, a second
 implementation written a different way to compare against. On a bench, two CAN nodes and a 120 ohm resistor at each
 end of a short pair of wires make a bus; a second prototype is the simplest second node.
 
 ## What to build next, in order
 
-1. **Receive on the Pico's PIO.** Sample the transceiver's RXD at the bus bit rate, synchronised on the edges, and
-   feed the bits to `can_rx_bit()`. Start with listening only: no acknowledge, nothing sent.
-2. **Acknowledge and transmit.** `can_rx_bit()` returns `CAN_RX_ACK` two bits before the acknowledge slot.
-   Transmission needs arbitration: stop sending the moment the bus shows a dominant bit where a recessive one was
-   sent.
+1. **CAN on the Pico's PIO** (`fw-pico/can/can.pio`, `fw-pico/src/canbus.c`) exists and passes its loopback self
+   test (`++selftest` on the USB console). Next for it: a real bus with a second node, at first listening only
+   (`++can 500000`), then `++can 500000 normal` and `++send`. Arbitration against another transmitter and the
+   behaviour on a busy bus are untested.
+2. **A build for the RP2040** (Pico, Pico W). The receive loop needs its own processor core and runs from RAM.
 3. **Diagnostic requests** over CAN: the functional request to all emission-related units and their replies, single
    and multi-frame, on 11-bit and on 29-bit identifiers, at 500 and 250 kbit/s.
 4. **Host protocol.** The command language that existing reader apps already speak, so that they work unchanged, and

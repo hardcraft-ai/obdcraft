@@ -28,6 +28,8 @@ target_compile_definitions(obdcraft-pico PRIVATE
 )
 target_compile_options(obdcraft-pico PRIVATE -Wall -Wextra -Wno-unused-parameter)
 target_link_libraries(obdcraft-pico pico_stdlib pico_multicore hardware_pio hardware_watchdog)
+# Everything runs from RAM: a fetch from flash can take longer than a bit lasts, and the receive loop would fall behind
+pico_set_binary_type(obdcraft-pico copy_to_ram)
 pico_enable_stdio_usb(obdcraft-pico 1)
 pico_enable_stdio_uart(obdcraft-pico 0)
 pico_add_extra_outputs(obdcraft-pico)

@@ -23,7 +23,7 @@ static bool core1_running, loaded;
 // Transmission in progress, handed between the cores
 static volatile enum { TX_NONE, TX_WAITING, TX_SENDING, TX_DONE } tx_state;
 static volatile canbus_result_t tx_result;
-static uint32_t tx_words[6];
+static uint32_t tx_words[7];
 static int tx_word_count;
 
 static void start_tx(void) {
@@ -33,7 +33,7 @@ static void start_tx(void) {
 // The receiving loop. One FIFO word is one bus bit; at 500 kbit/s there are two microseconds for each.
 static void core1(void) {
     static can_rx_t rx;
-    unsigned quiet = 0, tries = 0;
+    unsigned quiet = 0, tries = 0, bits_in_frame = 0;
     can_rx_init(&rx);
     for (;;) {
         // Arbitration lost or a bit error while sending: drop the rest of the frame and try again after this one
@@ -42,6 +42,8 @@ static void core1(void) {
             pio_interrupt_clear(PIO, 0);
             if (tx_state == TX_SENDING) {
                 stats.lost++;
+                stats.lost_state = rx.state;
+                stats.lost_bit = bits_in_frame;
                 if (++tries < TX_TRIES) tx_state = TX_WAITING;
                 else { tx_result = CANBUS_LOST; tx_state = TX_DONE; }
             }
@@ -57,6 +59,7 @@ static void core1(void) {
         unsigned bit = pio_sm_get(PIO, SM_RX) & 1;
         can_rx_event_t e = can_rx_bit(&rx, bit);
         quiet = e == CAN_RX_IDLE && can_rx_idle(&rx) ? quiet + 1 : 0;
+        bits_in_frame = e == CAN_RX_IDLE ? 0 : bits_in_frame + 1;
         if (tx_state == TX_NONE) tries = 0;
         switch (e) {
         case CAN_RX_ACK:
@@ -90,7 +93,7 @@ static void core1(void) {
     }
 }
 
-void canbus_start(unsigned rx_pin, unsigned tx_pin, unsigned bitrate, canbus_mode_t m) {
+void canbus_start(unsigned rx_pin, unsigned tx_pin, unsigned tick_pin, unsigned bitrate, canbus_mode_t m) {
     static uint off_rx, off_ack, off_tx;
     if (core1_running) {
         multicore_reset_core1();
@@ -111,6 +114,9 @@ void canbus_start(unsigned rx_pin, unsigned tx_pin, unsigned bitrate, canbus_mod
     // The transmit pin idles recessive (high). In listen mode it is left alone: an input, whatever the code does.
     pio_gpio_init(PIO, rx_pin);
     gpio_pull_up(rx_pin);
+    pio_gpio_init(PIO, tick_pin);
+    pio_sm_set_pins_with_mask(PIO, SM_RX, 0, 1u << tick_pin);
+    pio_sm_set_pindirs_with_mask(PIO, SM_RX, 1u << tick_pin, 1u << tick_pin);
     if (m != CANBUS_LISTEN) {
         pio_gpio_init(PIO, tx_pin);
         pio_sm_set_pins_with_mask(PIO, SM_TX, 1u << tx_pin, 1u << tx_pin);
@@ -120,13 +126,16 @@ void canbus_start(unsigned rx_pin, unsigned tx_pin, unsigned bitrate, canbus_mod
     pio_sm_config c = can_rx_program_get_default_config(off_rx);
     sm_config_set_in_pins(&c, rx_pin);
     sm_config_set_jmp_pin(&c, rx_pin);
+    sm_config_set_sideset_pins(&c, tick_pin);
     sm_config_set_in_shift(&c, false, true, 1);         // every bit is pushed as it is sampled
     sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_RX);
     sm_config_set_clkdiv(&c, div);
-    pio_sm_init(PIO, SM_RX, off_rx, &c);
+    pio_sm_init(PIO, SM_RX, off_rx + can_rx_offset_high, &c);
+    pio_sm_exec(PIO, SM_RX, pio_encode_set(pio_y, 1));  // the constant the receiver shifts in for a recessive bit
 
     c = can_ack_program_get_default_config(off_ack);
     sm_config_set_set_pins(&c, tx_pin, 1);
+    sm_config_set_in_pins(&c, tick_pin);
     sm_config_set_clkdiv(&c, div);
     pio_sm_init(PIO, SM_ACK, off_ack, &c);
 
@@ -150,7 +159,7 @@ void canbus_start(unsigned rx_pin, unsigned tx_pin, unsigned bitrate, canbus_mod
 
 bool canbus_receive(can_frame_t *f) { return loaded && queue_try_remove(&rx_queue, f); }
 
-canbus_result_t canbus_send(const can_frame_t *f, unsigned timeout_ms) {
+canbus_result_t canbus_send_start(const can_frame_t *f) {
     if (!loaded || mode == CANBUS_LISTEN) return CANBUS_LISTEN_ONLY;
     if (tx_state != TX_NONE) return CANBUS_BUSY;
     uint8_t bits[CAN_BITS_MAX];
@@ -159,8 +168,15 @@ canbus_result_t canbus_send(const can_frame_t *f, unsigned timeout_ms) {
     memset(tx_words, 0, sizeof tx_words);
     tx_words[0] = (uint32_t)n - 1;
     for (int i = 0; i < n; i++) if (bits[i]) tx_words[1 + i / 32] |= 0x80000000u >> (i % 32);
-    tx_word_count = 1 + (n + 31) / 32;
+    // The state machine ends a frame by throwing away one word: what is left of the last one, or, when the bits
+    // filled their words exactly, a spare word sent along for the purpose
+    tx_word_count = 1 + (n + 31) / 32 + (n % 32 == 0);
     tx_state = TX_WAITING;
+    return CANBUS_OK;
+}
+
+canbus_result_t canbus_send_wait(unsigned timeout_ms) {
+    if (tx_state == TX_NONE) return CANBUS_BUSY;
     absolute_time_t end = make_timeout_time_ms(timeout_ms);
     while (tx_state != TX_DONE) {
         if (time_reached(end)) {
@@ -173,6 +189,11 @@ canbus_result_t canbus_send(const can_frame_t *f, unsigned timeout_ms) {
     canbus_result_t r = tx_result;
     tx_state = TX_NONE;
     return r;
+}
+
+canbus_result_t canbus_send(const can_frame_t *f, unsigned timeout_ms) {
+    canbus_result_t r = canbus_send_start(f);
+    return r == CANBUS_OK ? canbus_send_wait(timeout_ms) : r;
 }
 
 void canbus_stats(canbus_stats_t *s) { memcpy(s, (const void *)&stats, sizeof *s); }

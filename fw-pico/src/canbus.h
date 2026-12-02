@@ -17,13 +17,19 @@ typedef enum { CANBUS_OK, CANBUS_NO_ACK, CANBUS_LOST, CANBUS_BUS_ERROR, CANBUS_B
 
 typedef struct {
     uint32_t frames, errors, stuff, form, crc, sent, lost, no_ack, overruns;
+    uint32_t lost_state, lost_bit;      // where in the frame the transmitter last gave up: decoder state, bits since the start of frame
 } canbus_stats_t;
 
 // Starts (or restarts) the node. In CANBUS_SELFTEST the receiver reads the transmit pin and rx_pin is ignored.
-void canbus_start(unsigned rx_pin, unsigned tx_pin, unsigned bitrate, canbus_mode_t mode);
+// tick_pin is an output that pulses at every sample point: the receiver times the acknowledge with it, and a scope can
+// trigger on it.
+void canbus_start(unsigned rx_pin, unsigned tx_pin, unsigned tick_pin, unsigned bitrate, canbus_mode_t mode);
 // Next received frame, if there is one.
 bool canbus_receive(can_frame_t *f);
 // Sends one frame and waits for the outcome: acknowledged, not acknowledged, or the bus did not allow it.
 canbus_result_t canbus_send(const can_frame_t *f, unsigned timeout_ms);
+// The two halves of canbus_send, for callers that have something to do while the frame is on the bus
+canbus_result_t canbus_send_start(const can_frame_t *f);
+canbus_result_t canbus_send_wait(unsigned timeout_ms);
 void canbus_stats(canbus_stats_t *s);
 const char *canbus_result_name(canbus_result_t r);
