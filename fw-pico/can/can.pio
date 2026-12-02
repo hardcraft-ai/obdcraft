@@ -1,0 +1,69 @@
+; SPDX-License-Identifier: Apache-2.0
+; Classical CAN on the PIO of an RP2040 or RP2350, which have no CAN controller. Three state machines in one PIO
+; block share its 32 instructions: a receiver that samples every bit and stays in step with the bus, an acknowledger,
+; and a transmitter that stops the moment the bus disagrees with what it sent. Frames are put together and taken
+; apart on the CPU (frame.c). One bit is 16 state machine cycles: the clock divider sets the bit rate.
+
+; ---- Receiver: one sampled bit per FIFO word, also while the bus is idle ----
+; After every edge on the bus the next sample comes 11 to 14 cycles later (about three quarters into the bit), and
+; without an edge exactly 16 cycles after the previous one. IRQ flag 4 ticks at every sample for the acknowledger.
+.program can_rx
+.wrap_target
+sample:
+    in pins, 1
+    irq nowait 4
+    jmp pin was_high
+    set x, 4
+low_loop:
+    jmp pin edge
+    jmp x-- low_loop
+    jmp sample [1]
+was_high:
+    set x, 4
+high_loop:
+    jmp pin still_high
+    jmp edge
+still_high:
+    jmp x-- high_loop
+    jmp sample [1]
+edge:
+    nop [10]
+.wrap
+
+; ---- Acknowledger: armed by the CPU while the CRC delimiter is on the bus ----
+; Waits for the receiver's next sample, which is the delimiter's, and holds the bus dominant for the slot that
+; starts a quarter of a bit later. It lets go two cycles early, well before the next sample point.
+.program can_ack
+.wrap_target
+    pull block
+    irq clear 4
+    wait 1 irq 4
+    set pins, 0 [13]
+    set pins, 1
+.wrap
+
+; ---- Transmitter: a count word (bits - 1), then the bits, most significant first ----
+; Each bit is put on the pin and read back ten cycles later. A recessive bit that reads dominant means another node
+; won the arbitration; a dominant bit that reads recessive is a bit error. Either way the pin is released, IRQ flag 0
+; is raised and the state machine waits for the CPU to empty the FIFO and clear the flag.
+.program can_tx
+.wrap_target
+    pull block
+    out y, 32
+bitloop:
+    out x, 1
+    jmp !x dominant
+    set pins, 1 [10]
+    jmp pin bit_ok
+lost:
+    set pins, 1
+    irq wait 0
+    jmp flush
+dominant:
+    set pins, 0 [10]
+    jmp pin lost
+bit_ok:
+    jmp y-- bitloop [1]
+flush:
+    out null, 32
+.wrap

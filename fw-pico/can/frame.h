@@ -28,8 +28,9 @@ int can_encode(const can_frame_t *f, uint8_t bits[CAN_BITS_MAX]);
 typedef enum {
     CAN_RX_IDLE,            // waiting for a start of frame
     CAN_RX_BUSY,            // inside a frame
-    CAN_RX_ACK,             // this bit was the CRC delimiter of a frame whose CRC is right: the next bit is the
-                            // acknowledge slot, where a receiver that is allowed to takes the bus dominant
+    CAN_RX_ACK,             // this bit completed a CRC sequence that is right: the next bit is the CRC delimiter and
+                            // the one after it the acknowledge slot, where a receiver that is allowed to takes the
+                            // bus dominant. One whole bit of warning, so that the hardware can be armed in time.
     CAN_RX_FRAME,           // this bit completed a frame: it is in can_rx_t.frame
     CAN_RX_ERROR,           // stuff, form or CRC error; can_rx_t.error says which. The receiver waits for the bus
                             // to go idle (eleven recessive bits) before it accepts a start of frame again.
@@ -50,6 +51,8 @@ typedef struct {
 } can_rx_t;
 
 void can_rx_init(can_rx_t *rx);
+// True between frames, when the next dominant bit would be taken for a start of frame.
+bool can_rx_idle(const can_rx_t *rx);
 // Feeds one sampled bus bit (0 = dominant).
 can_rx_event_t can_rx_bit(can_rx_t *rx, unsigned bit);
 

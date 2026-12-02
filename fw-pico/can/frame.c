@@ -58,6 +58,8 @@ void can_rx_init(can_rx_t *rx) {
     rx->state = S_WAIT_IDLE;        // a receiver that joins a running bus must not take a data bit for a start of frame
 }
 
+bool can_rx_idle(const can_rx_t *rx) { return rx->state == S_IDLE; }
+
 static can_rx_event_t fail(can_rx_t *rx, can_error_t e, unsigned bit) {
     rx->error = e;
     rx->state = S_WAIT_IDLE;
@@ -92,12 +94,12 @@ can_rx_event_t can_rx_bit(can_rx_t *rx, unsigned bit) {
         // To be confirmed against a hardware controller; the rule is read from the standard's wording.
         if (bit == rx->last) return fail(rx, CAN_ERR_STUFF, bit);
         rx->state = S_CRC_DELIM;
-        return CAN_RX_BUSY;
+        return rx->crc_ok ? CAN_RX_ACK : CAN_RX_BUSY;
     case S_CRC_DELIM:
         if (!bit) return fail(rx, CAN_ERR_FORM, bit);
         rx->state = S_ACK;
         if (!rx->crc_ok) return fail(rx, CAN_ERR_CRC, bit);
-        return CAN_RX_ACK;
+        return CAN_RX_BUSY;
     case S_ACK:
         rx->acked = !bit;
         rx->state = S_ACK_DELIM;
@@ -164,6 +166,7 @@ can_rx_event_t can_rx_bit(can_rx_t *rx, unsigned bit) {
     case S_CRC:
         rx->crc_ok = rx->shift == rx->crc;
         rx->state = rx->same == 5 ? S_CRC_STUFF : S_CRC_DELIM;
+        if (rx->crc_ok && rx->state == S_CRC_DELIM) return CAN_RX_ACK;
         break;
     }
     return CAN_RX_BUSY;

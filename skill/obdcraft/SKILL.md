@@ -50,7 +50,7 @@ end of a short pair of wires make a bus; a second prototype is the simplest seco
 
 1. **Receive on the Pico's PIO.** Sample the transceiver's RXD at the bus bit rate, synchronised on the edges, and
    feed the bits to `can_rx_bit()`. Start with listening only: no acknowledge, nothing sent.
-2. **Acknowledge and transmit.** `can_rx_bit()` returns `CAN_RX_ACK` one bit before the acknowledge slot.
+2. **Acknowledge and transmit.** `can_rx_bit()` returns `CAN_RX_ACK` two bits before the acknowledge slot.
    Transmission needs arbitration: stop sending the moment the bus shows a dominant bit where a recessive one was
    sent.
 3. **Diagnostic requests** over CAN: the functional request to all emission-related units and their replies, single

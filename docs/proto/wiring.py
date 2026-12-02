@@ -7,7 +7,7 @@ diagnostic connector, joined by wires. Not to scale; pin numbers are the ones pr
 """
 import sys
 
-W, H = 1180, 760
+W, H = 1180, 782
 C = {"pwr": "#c62828", "5v": "#e07b10", "gnd": "#555", "canh": "#1a9a5a", "canl": "#2f6fdf", "tx": "#8e24aa",
      "rx": "#00838f", "box": "#222", "dim": "#999"}
 out = []
@@ -132,7 +132,7 @@ pin(480, 410, 4, "RXD", "left", C["rx"])
 pin(640, 320, 8, "RS / S", "right", C["gnd"])
 pin(640, 350, 7, "CANH", "right", C["canh"])
 pin(640, 380, 6, "CANL", "right", C["canl"])
-pin(640, 410, 5, "(Vref)", "right", C["dim"])
+pin(640, 410, 5, "(Vref / VIO)", "right", C["dim"])
 # TXD straight to GP2
 line([(255, 320), (475, 320)], C["tx"])
 # RXD through the divider to GP3
@@ -150,7 +150,7 @@ line([(475, 380), (452, 380)], C["5v"])
 out.append(f'<text x="447" y="385" font-size="13" text-anchor="end" fill="{C["5v"]}" font-weight="bold">+5V</text>')
 line([(645, 320), (668, 320)], C["gnd"])
 out.append(f'<text x="673" y="325" font-size="13" fill="{C["gnd"]}" font-weight="bold">GND</text>')
-text(652, 428, "not connected", 11, colour="#777")
+text(652, 428, "see note 2", 11, colour="#777")
 
 # ---- Diagnostic connector ----
 box(900, 110, 240, 450, "Diagnostic connector", "16 pins (SAE J1962)")
@@ -180,8 +180,9 @@ for row, first in enumerate((1, 9)):
 # ---- Notes ----
 notes = [
     "5 V transceiver (as drawn): VCC from +5V. R1 and R2 bring RXD down to 3.3 V for the Pico; a Pico 2 tolerates 5 V and does not need them.",
-    "3.3 V transceiver: VCC from Pico pin 36 (3V3 OUT) instead, RXD straight to GP3, no R1 and R2.",
-    "Pin 8 is called RS, S or STB depending on the part: to ground for normal operation. Pin 5 stays open (types with VIO: to 3V3).",
+    "5 V transceiver with a logic supply pin (pin 5 = VIO, e.g. MCP2562): VCC from +5V, pin 5 to Pico pin 36 (3V3 OUT), RXD straight to GP3, no R1 and R2.",
+    "3.3 V transceiver: VCC from Pico pin 36 (3V3 OUT), RXD straight to GP3, no R1 and R2.",
+    "Pin 8 is called RS, S or STB depending on the part: to ground for normal operation. Pin 5 without a VIO function stays open.",
     "No 120 Ω terminating resistor: the car's bus is terminated already, and the reader is a short stub on it.",
     "D1 guards against reversed polarity. D2 lets USB stay connected while the car powers the board.",
 ]

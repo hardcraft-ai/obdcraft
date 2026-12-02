@@ -21,7 +21,7 @@ Bluetooth.
 |---|---|
 | Wiring of the prototype | Drawn. Not built or tested yet. |
 | `fw-pico/can/frame.c`: classical CAN frames to and from bus bits (11- and 29-bit identifiers, stuffing, CRC-15) | Tested on a host against an independent encoder (`fw-pico/test`). Not yet run against a hardware CAN controller. |
-| CAN on the Pico's PIO (the RP2040 and RP2350 have no CAN controller) | Not started. This is the next step. |
+| `fw-pico/can/can.pio`, `fw-pico/src/canbus.c`: CAN on the Pico's PIO (the RP2040 and RP2350 have no CAN controller): receive, acknowledge, transmit with arbitration | Written and builds for the Pico 2 W. **Not run yet**, not even in loopback. |
 | Diagnostic requests (legislated services over CAN, multi-frame replies) | Not started. |
 | Host protocol: the command language that existing reader apps speak, plus `++` commands as in BusCraft | Not started. |
 | K-line for cars before CAN | Not started. Pins reserved. |
